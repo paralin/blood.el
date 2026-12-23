@@ -52,6 +52,14 @@
         (should-not (nth 8 state))
         (should (= 1 (car state)))))))
 
+(ert-deftest blood-block-strings-hold-quotes ()
+  (dolist (body '("it's \"quoted\" // no" "${f(\"x\")} \"" "{\"a\": \"b\"}" ""))
+    (let ((text (format "let a = \"\"\"\n  %s\n  \"\"\"\nlet end = 1\n" body)))
+      (should-not (nth 3 (blood-tests--state text "let end")))
+      (should (nth 3 (blood-tests--state text "\n  \"\"\"")))))
+  ;; Without the line break it is an empty string and then another.
+  (should-not (nth 3 (blood-tests--state "f(\"\", \"\") + end" "end"))))
+
 (ert-deftest blood-strings-survive-edits-inside-them ()
   (blood-tests--with "let a = r#\"one\ntwo \" three\nfour\"#\nEND"
     (save-excursion (syntax-ppss (point-max)))

@@ -105,8 +105,12 @@ brace never closes."
                    (setq quotes (append (cdr inner) quotes))))))))
     (unless failed (cons t quotes))))
 
-(defun blood--scan-string ()
+(defconst blood--block-open-re "\"\"\"[ \t]*$"
+  "Regexp matching the opening quotes of a block string.")
+
+(defun blood--scan-string (&optional block)
   "Move from just after an opening quote to just after its closing quote.
+With BLOCK, the string is fenced by three quotes on each side.
 Return a cons of t and the positions of quotes nested in
 interpolations, or nil when the string never closes."
   (let (quotes closed)
@@ -114,7 +118,8 @@ interpolations, or nil when the string never closes."
                 (re-search-forward "\\\\\\|\\$[${]\\|\"" nil t))
       (pcase (match-string 0)
         ("\\" (unless (eobp) (forward-char)))
-        ("\"" (setq closed t))
+        ("\"" (cond ((not block) (setq closed t))
+                    ((looking-at-p "\"\"") (forward-char 2) (setq closed t))))
         ("${" (let* ((start (point))
                      (inner (blood--scan-interpolation)))
                 (if inner
@@ -159,7 +164,14 @@ again from where that string opens."
        ((match-beginning 1)
         (blood--propertize-raw open (match-string 1)))
        ((eq (char-before) ?/) (end-of-line))
-       ((eq (char-before) ?\")
+       ((progn (goto-char open) (looking-at-p blood--block-open-re))
+        ;; Quotes inside a fence are plain text.
+        (blood--mark open "|")
+        (forward-char 3)
+        (if (blood--scan-string t)
+            (blood--mark (1- (point)) "|")
+          (goto-char end)))
+       ((progn (goto-char (1+ open)) (eq (char-before) ?\"))
         (let ((string (blood--scan-string)))
           (if (not string)
               (goto-char end)
