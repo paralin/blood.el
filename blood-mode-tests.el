@@ -153,6 +153,30 @@
 }
 "))
 
+(ert-deftest blood-indents-like-blood-fmt ()
+  (blood-tests--stable "fn f(x: u64) -> u64 {
+    if x > 1 { return 1 }
+    else if x > 2 { return 2 }
+    let y = if x > 1 { 1 }
+        else if x > 2 { 2 }
+        else { 3 }
+    let z = if x > 1 {
+        1
+    }
+    else {
+        2
+    }
+    match e {
+        .A
+        | .B => 1
+        .C => y
+            | z
+    }
+    assert e
+        is .A
+}
+"))
+
 (ert-deftest blood-indents-closures ()
   (blood-tests--stable "fn f(xs: Vec<u64>) {
     xs.filter { x =>

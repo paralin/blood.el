@@ -243,7 +243,7 @@ again from where that string opens."
   "Regexp matching a signature clause at the start of a line.")
 
 (defconst blood--leading-operator-re
-  "\\.[[:lower:]_]\\|&&\\|||\\|\\?\\?\\|[=!<>]=\\|[-=]>\\|[-+*/%|&^=][ \t]"
+  "\\(?:is\\|as\\)\\_>\\|\\.[[:lower:]_]\\|&&\\|||\\|\\?\\?\\|[=!<>]=\\|[-=]>\\|[-+*/%|&^=][ \t]"
   "Regexp matching the start of a line that continues an expression.
 A dot before a capital starts a value such as .None instead.")
 
@@ -273,15 +273,48 @@ expression, or nil.  The first line inside a bracket continues nothing."
   (save-excursion
     (back-to-indentation)
     (let* ((case-fold-search nil)
+           (branch (looking-at-p "\\(?:else\\|catch\\)\\_>"))
+           (pipe (looking-at-p "|[^|]"))
            (kind (cond ((looking-at-p blood--clause-re) 'clause)
-                       ((looking-at-p "//") nil)
+                       ((or branch pipe (looking-at-p "//")) nil)
                        ((looking-at-p blood--leading-operator-re) 'operator))))
       (when (and (blood--previous-code-end)
                  (or (null open) (> (line-beginning-position) open)))
         (or kind
-            (and (re-search-backward blood--trailing-operator-re
+            (and branch (blood--branch-steps-in-p open) 'operator)
+            (and pipe (blood--bound-p open) 'operator)
+            (and (not branch)
+                 (re-search-backward blood--trailing-operator-re
                                      (line-beginning-position) t)
                  'operator))))))
+
+(defun blood--statement-start (open)
+  "Move to the first code on the line that starts this statement.
+OPEN is the bracket the statement is in."
+  (while (and (blood--continuation open) (blood--previous-code-end)))
+  (back-to-indentation))
+
+(defun blood--branch-steps-in-p (open)
+  "Non-nil if an else or catch starting the next line is indented.
+It lines up with an if or try that starts the statement in OPEN, and
+with a closing bracket, but steps in from a binding."
+  (save-excursion
+    (back-to-indentation)
+    (unless (looking-at-p "[])}]")
+      (blood--statement-start open)
+      (not (looking-at-p "\\(?:if\\|try\\|else\\|catch\\)\\_>")))))
+
+(defun blood--bound-p (open)
+  "Non-nil if this statement in OPEN has an = or => before point.
+After one a leading | is arithmetic; before, it separates patterns."
+  (save-excursion
+    (let ((end (point)) found)
+      (blood--statement-start open)
+      (while (and (not found)
+                  (re-search-forward "[^=!<>]=\\(?:>\\|[^=]\\)" end t))
+        (let ((state (syntax-ppss)))
+          (setq found (and (not (nth 8 state)) (eql (nth 1 state) open)))))
+      found)))
 
 (defun blood--block-indentation (open)
   "Return the indentation that the block opened at OPEN is relative to."
@@ -308,8 +341,7 @@ expression, or nil.  The first line inside a bracket continues nothing."
   "Non-nil if this line continues the condition of an if, while or for.
 OPEN is the bracket the line starts in."
   (save-excursion
-    (while (and (blood--continuation open) (blood--previous-code-end)))
-    (back-to-indentation)
+    (blood--statement-start open)
     (looking-at-p "\\(?:}[ \t]*else[ \t]+\\)?\\(?:if\\|while\\|for\\|match\\)\\_>")))
 
 (defun blood--indentation ()
