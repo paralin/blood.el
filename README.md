@@ -98,13 +98,13 @@ definitions. To start it with each Blood file, add one of these lines:
 (add-hook 'blood-mode-hook #'lsp-deferred)  ; lsp-mode
 ```
 
-Blood 0.0.19 has no completion or formatting. The `lsp` branch of
-[paralin/blood](https://github.com/paralin/blood/tree/lsp) adds both, along with
-find references and inlay hints. Build it with your installed compiler and point
+Blood 0.0.19 has no completion or formatting. The
+[s4wave/blood](https://github.com/s4wave/blood) fork adds both, along with find
+references and inlay hints. Build it with your installed compiler and point
 the mode at the result:
 
 ```sh
-git clone -b lsp https://github.com/paralin/blood && cd blood
+git clone https://github.com/s4wave/blood && cd blood
 mkdir -p ~/.blood/toolchains/lsp-fork
 blood build blood.drive.main -o ~/.blood/toolchains/lsp-fork/blood
 ~/.blood/toolchains/lsp-fork/blood build --std-store ~/.blood/toolchains/lsp-fork/std-store
