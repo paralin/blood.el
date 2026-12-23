@@ -428,7 +428,12 @@ One of the two is nil."
      3 4 5 (1 . 2))
     (blood-excerpt
      "^ *--> \\([^:\n]+?\\.blood\\):\\([0-9]+\\):\\([0-9]+\\)" 1 2 3 0)
+    ;; To a terminal, which a compilation buffer is, lint puts the severity
+    ;; first.  Through a pipe it puts the location first.
     (blood-lint
+     "^\\(?:\\(warning\\)\\|\\(advice\\|note\\)\\|error\\)\\[[^]\n]+\\] .*? at \\([^:\n]+?\\.blood\\):\\([0-9]+\\):\\([0-9]+\\):"
+     3 4 5 (1 . 2))
+    (blood-lint-piped
      "^\\([^:\n]+?\\.blood\\):\\([0-9]+\\):\\([0-9]+\\): \\(?:\\(warning\\)\\|\\(advice\\|note\\)\\|error\\)\\_>"
      1 2 3 (4 . 5))
     (blood-test
@@ -465,7 +470,7 @@ That is the outermost workspace, or else the nearest package."
   "Run the blood command with ARGS from the project root."
   (let ((default-directory (blood--root)))
     (compile (mapconcat #'shell-quote-argument
-                        (cons (blood--executable) args) " "))))
+                        (cons (blood--executable) (cons "--no-color" args)) " "))))
 
 (defun blood-check ()
   "Check types and ownership across the project."

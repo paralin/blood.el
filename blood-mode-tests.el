@@ -242,6 +242,11 @@ refused q.bad one: [check] rejected untyped_literal: the literal has no type (q.
 ")
                  '((2 "a_tests.blood" 6 12))))
   (should (equal (blood-tests--messages "\
+advice[unmarked_copy] p.E (whole): `struct` holds only values that copy
+warning[silent_catch] p.f at src/lint.blood:4:47: catch-all arm drops the failure
+")
+                 '((1 "src/lint.blood" 4 47))))
+  (should (equal (blood-tests--messages "\
 a.blood:4:47: warning lint[silent_catch] (n.f): catch-all arm drops the failure
 ")
                  '((1 "a.blood" 4 47))))
